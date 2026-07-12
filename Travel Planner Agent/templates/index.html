@@ -1,0 +1,389 @@
+{% extends "base.html" %}
+{% block title %}Voyager — AI Travel Planner{% endblock %}
+
+{% block content %}
+
+<!-- ════════════════════════════════════════════
+     HERO SECTION
+════════════════════════════════════════════ -->
+<section class="hero-section">
+  <div class="hero-bg-gradient"></div>
+  <div class="hero-particles" id="heroParticles"></div>
+  <div class="container-xxl position-relative">
+    <div class="row align-items-center min-vh-hero">
+      <div class="col-lg-6 hero-text-col">
+        <div class="hero-tag animate-fade-up">
+          <i class="bi bi-stars me-1"></i>
+          Powered by IBM Granite AI
+        </div>
+        <h1 class="hero-title animate-fade-up delay-1">
+          Your AI<br/>
+          <span class="text-gradient">Travel Companion</span>
+        </h1>
+        <p class="hero-subtitle animate-fade-up delay-2">
+          Plan perfect trips in seconds. Get personalized itineraries,
+          real-time travel advice, budget breakdowns, and destination guides
+          — all powered by IBM Watsonx.ai.
+        </p>
+        <div class="hero-actions animate-fade-up delay-3">
+          <a href="#chat-section" class="btn btn-primary btn-hero">
+            <i class="bi bi-chat-dots-fill me-2"></i>Start Planning
+          </a>
+          <a href="/explore" class="btn btn-outline-light btn-hero-outline">
+            <i class="bi bi-compass me-2"></i>Explore Destinations
+          </a>
+        </div>
+        <div class="hero-stats animate-fade-up delay-4">
+          <div class="stat-item"><span class="stat-num">195+</span><span class="stat-label">Countries</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat-item"><span class="stat-num">AI</span><span class="stat-label">Powered</span></div>
+          <div class="stat-divider"></div>
+          <div class="stat-item"><span class="stat-num">Free</span><span class="stat-label">To Use</span></div>
+        </div>
+      </div>
+      <div class="col-lg-6 hero-visual-col d-none d-lg-flex">
+        <div class="hero-card-stack">
+          <div class="floating-card card-1 animate-float">
+            <i class="bi bi-geo-alt-fill text-danger"></i>
+            <div>
+              <div class="fw-semibold">Tokyo, Japan</div>
+              <div class="text-muted small">7 days · $1,800</div>
+            </div>
+          </div>
+          <div class="floating-card card-2 animate-float delay-2">
+            <i class="bi bi-sun-fill text-warning"></i>
+            <div>
+              <div class="fw-semibold">Bali, Indonesia</div>
+              <div class="text-muted small">5 days · $650</div>
+            </div>
+          </div>
+          <div class="floating-card card-3 animate-float delay-3">
+            <i class="bi bi-heart-fill text-danger"></i>
+            <div>
+              <div class="fw-semibold">Paris, France</div>
+              <div class="text-muted small">4 days · $1,200</div>
+            </div>
+          </div>
+          <div class="globe-visual">
+            <i class="bi bi-globe-americas"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     QUICK FEATURES BAR
+════════════════════════════════════════════ -->
+<section class="features-bar">
+  <div class="container-xxl">
+    <div class="features-scroll">
+      <div class="feature-chip"><i class="bi bi-map"></i> Itinerary Planner</div>
+      <div class="feature-chip"><i class="bi bi-wallet2"></i> Budget Tracker</div>
+      <div class="feature-chip"><i class="bi bi-cloud-sun"></i> Weather Info</div>
+      <div class="feature-chip"><i class="bi bi-shield-check"></i> Safety Tips</div>
+      <div class="feature-chip"><i class="bi bi-translate"></i> Cultural Guides</div>
+      <div class="feature-chip"><i class="bi bi-airplane"></i> Flight Advice</div>
+      <div class="feature-chip"><i class="bi bi-house-door"></i> Hotel Picks</div>
+      <div class="feature-chip"><i class="bi bi-star"></i> Hidden Gems</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     CHAT SECTION
+════════════════════════════════════════════ -->
+<section class="chat-section" id="chat-section">
+  <div class="container-xxl">
+    <div class="row g-4">
+
+      <!-- LEFT: Trip Context Form -->
+      <div class="col-xl-3 col-lg-4">
+        <div class="sticky-sidebar">
+          <div class="sidebar-card">
+            <h6 class="sidebar-title"><i class="bi bi-sliders me-2"></i>Trip Details</h6>
+            <div class="trip-context-form" id="tripContextForm">
+              <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="ctxDestination" placeholder="Destination">
+                <label>🌍 Destination</label>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <div class="form-floating">
+                    <input type="number" class="form-control" id="ctxDuration" placeholder="Days" min="1" max="365">
+                    <label>Days</label>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="form-floating">
+                    <input type="number" class="form-control" id="ctxTravelers" placeholder="People" min="1">
+                    <label>Travelers</label>
+                  </div>
+                </div>
+              </div>
+              <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="ctxBudget" placeholder="Budget">
+                <label>💰 Budget (e.g. $2000)</label>
+              </div>
+              <div class="form-floating mb-3">
+                <select class="form-select" id="ctxTravelType">
+                  <option value="">Select type...</option>
+                  {% for t in travel_types %}
+                  <option value="{{ t }}">{{ t }}</option>
+                  {% endfor %}
+                </select>
+                <label>🎒 Travel Type</label>
+              </div>
+              <div class="form-floating mb-3">
+                <input type="text" class="form-control" id="ctxInterests" placeholder="Interests">
+                <label>❤️ Interests</label>
+              </div>
+              <div class="form-floating mb-3">
+                <input type="date" class="form-control" id="ctxStartDate">
+                <label>📅 Start Date</label>
+              </div>
+              <button class="btn btn-primary w-100" id="saveContextBtn">
+                <i class="bi bi-check2-circle me-2"></i>Apply Context
+              </button>
+              <button class="btn btn-outline-secondary w-100 mt-2" id="clearContextBtn">
+                <i class="bi bi-x-circle me-2"></i>Clear
+              </button>
+            </div>
+          </div>
+
+          <!-- AI Status Card -->
+          <div class="sidebar-card mt-3">
+            <h6 class="sidebar-title"><i class="bi bi-cpu me-2"></i>AI Status</h6>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="status-dot-lg {% if is_ready %}status-online{% else %}status-demo{% endif %}"></span>
+              <span class="small">{% if is_ready %}IBM Granite Connected{% else %}Demo Mode{% endif %}</span>
+            </div>
+            <p class="text-muted x-small mb-0">{{ agent_status }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER: Chat Interface -->
+      <div class="col-xl-6 col-lg-8">
+        <div class="chat-container">
+          <div class="chat-header">
+            <div class="chat-agent-info">
+              <div class="agent-avatar"><i class="bi bi-globe-americas"></i></div>
+              <div>
+                <div class="fw-semibold">Voyager</div>
+                <div class="text-muted small">AI Travel Planner</div>
+              </div>
+            </div>
+            <div class="chat-actions">
+              <button class="btn-icon-sm" id="clearChatBtn" title="Clear conversation">
+                <i class="bi bi-trash3"></i>
+              </button>
+              <button class="btn-icon-sm" id="exportChatBtn" title="Export conversation">
+                <i class="bi bi-download"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <!-- Welcome Message -->
+            <div class="message-wrapper message-ai">
+              <div class="message-avatar"><i class="bi bi-globe-americas"></i></div>
+              <div class="message-content">
+                <div class="message-bubble">
+                  <p>✈️ <strong>Welcome to Voyager!</strong> I'm your AI-powered travel companion, built with IBM Watsonx.ai and IBM Granite.</p>
+                  <p>I can help you:</p>
+                  <ul>
+                    <li>🗺️ Plan personalized day-by-day itineraries</li>
+                    <li>💰 Estimate travel budgets and costs</li>
+                    <li>🏨 Recommend hotels, transport, and restaurants</li>
+                    <li>🌤️ Share weather info and best times to visit</li>
+                    <li>🛡️ Provide safety tips and travel advisories</li>
+                  </ul>
+                  <p>Where would you like to go? 🌍</p>
+                </div>
+                <div class="message-meta">Voyager · Just now</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Prompts -->
+          <div class="quick-prompts" id="quickPrompts">
+            {% for prompt in quick_prompts[:4] %}
+            <button class="quick-prompt-btn" onclick="sendQuickPrompt(this)">{{ prompt }}</button>
+            {% endfor %}
+          </div>
+
+          <!-- Chat Input -->
+          <div class="chat-input-area">
+            <div class="chat-input-wrapper">
+              <textarea
+                class="chat-input"
+                id="chatInput"
+                placeholder="Ask me anything about travel... (e.g. 'Plan 7 days in Japan for $2000')"
+                rows="1"
+                maxlength="4000"
+              ></textarea>
+              <div class="chat-input-actions">
+                <span class="char-count" id="charCount">0/4000</span>
+                <button class="btn-send" id="sendBtn" onclick="sendMessage()">
+                  <i class="bi bi-send-fill"></i>
+                </button>
+              </div>
+            </div>
+            <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Quick Actions & Destinations -->
+      <div class="col-xl-3 d-none d-xl-block">
+        <div class="sticky-sidebar">
+          <div class="sidebar-card">
+            <h6 class="sidebar-title"><i class="bi bi-lightning-charge me-2"></i>Quick Actions</h6>
+            <div class="d-grid gap-2">
+              <a href="/itinerary" class="btn btn-outline-primary btn-sm text-start">
+                <i class="bi bi-calendar3 me-2"></i>Build Itinerary
+              </a>
+              <a href="/budget" class="btn btn-outline-success btn-sm text-start">
+                <i class="bi bi-wallet2 me-2"></i>Plan Budget
+              </a>
+              <a href="/explore" class="btn btn-outline-info btn-sm text-start">
+                <i class="bi bi-compass me-2"></i>Explore Destinations
+              </a>
+              <a href="/dashboard" class="btn btn-outline-warning btn-sm text-start">
+                <i class="bi bi-grid me-2"></i>My Trips
+              </a>
+            </div>
+          </div>
+
+          <div class="sidebar-card mt-3">
+            <h6 class="sidebar-title"><i class="bi bi-fire me-2"></i>Popular Destinations</h6>
+            <div class="popular-destinations">
+              <a href="/destination/tokyo" class="dest-chip">🇯🇵 Tokyo</a>
+              <a href="/destination/bali" class="dest-chip">🇮🇩 Bali</a>
+              <a href="/destination/paris" class="dest-chip">🇫🇷 Paris</a>
+              <a href="/destination/newyork" class="dest-chip">🇺🇸 New York</a>
+              <a href="/destination/morocco" class="dest-chip">🇲🇦 Marrakech</a>
+              <a href="/destination/newzealand" class="dest-chip">🇳🇿 Queenstown</a>
+            </div>
+          </div>
+
+          <div class="sidebar-card mt-3">
+            <h6 class="sidebar-title"><i class="bi bi-info-circle me-2"></i>Travel Tip</h6>
+            <div class="tip-rotator" id="tipRotator">
+              <p class="small text-muted mb-0" id="currentTip">
+                💡 Book flights on Tuesdays and Wednesdays for the best deals!
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     FEATURES SECTION
+════════════════════════════════════════════ -->
+<section class="features-section">
+  <div class="container-xxl">
+    <div class="section-header text-center">
+      <h2 class="section-title">Everything You Need to Plan the Perfect Trip</h2>
+      <p class="section-subtitle">IBM Granite AI does the heavy lifting — you just pack your bags.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-icon-wrap" style="background: #ff6b6b20; color: #ff6b6b">
+            <i class="bi bi-map-fill"></i>
+          </div>
+          <h5>Smart Itineraries</h5>
+          <p>Day-by-day plans optimized for your interests, budget, and travel style — generated in seconds by IBM Granite.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll delay-1">
+          <div class="feature-icon-wrap" style="background: #4ecdc420; color: #4ecdc4">
+            <i class="bi bi-wallet2"></i>
+          </div>
+          <h5>Budget Intelligence</h5>
+          <p>Get precise cost breakdowns for flights, hotels, food, and activities. Never overspend again.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll delay-2">
+          <div class="feature-icon-wrap" style="background: #ffd93d20; color: #ffd93d">
+            <i class="bi bi-cloud-sun-fill"></i>
+          </div>
+          <h5>Weather Insights</h5>
+          <p>Know the best time to visit every destination with seasonal weather guides and real-time forecasts.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll">
+          <div class="feature-icon-wrap" style="background: #6c5ce720; color: #6c5ce7">
+            <i class="bi bi-shield-check"></i>
+          </div>
+          <h5>Safety & Advisories</h5>
+          <p>Real-time travel advisories, safety tips, emergency contacts, and cultural etiquette guides.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll delay-1">
+          <div class="feature-icon-wrap" style="background: #a8e6cf20; color: #27ae60">
+            <i class="bi bi-people-fill"></i>
+          </div>
+          <h5>All Travel Styles</h5>
+          <p>Solo adventures, family vacations, romantic getaways, backpacking, business trips — we cover them all.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card animate-on-scroll delay-2">
+          <div class="feature-icon-wrap" style="background: #fd79a820; color: #fd79a8">
+            <i class="bi bi-stars"></i>
+          </div>
+          <h5>Hidden Gems</h5>
+          <p>Discover off-the-beaten-path destinations and authentic local experiences beyond the tourist trail.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     DESTINATIONS PREVIEW
+════════════════════════════════════════════ -->
+<section class="destinations-preview">
+  <div class="container-xxl">
+    <div class="section-header d-flex justify-content-between align-items-end">
+      <div>
+        <h2 class="section-title">Featured Destinations</h2>
+        <p class="section-subtitle">Curated picks powered by AI travel insights</p>
+      </div>
+      <a href="/explore" class="btn btn-outline-primary">View All <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-4">
+      {% for dest in [('tokyo','🇯🇵 Tokyo, Japan','#FF6B6B'),('bali','🇮🇩 Bali, Indonesia','#4ECDC4'),('paris','🇫🇷 Paris, France','#A8E6CF'),('newyork','🇺🇸 New York City','#FFD93D')] %}
+      <div class="col-md-6 col-lg-3">
+        <a href="/destination/{{ dest[0] }}" class="dest-preview-card">
+          <div class="dest-card-inner" style="--card-color: {{ dest[2] }}">
+            <div class="dest-card-overlay"></div>
+            <div class="dest-card-content">
+              <h5>{{ dest[1] }}</h5>
+              <span class="dest-explore-btn">Explore <i class="bi bi-arrow-right"></i></span>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Budget Tracker — Voyager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container-xxl">
+    <h1 class="page-title"><i class="bi bi-wallet2 me-3"></i>Budget Tracker</h1>
+    <p class="page-subtitle">Plan and track your travel budget with AI-powered cost estimates</p>
+  </div>
+</div>
+
+<div class="container-xxl py-4">
+
+  <!-- Budget Tiers -->
+  <div class="row g-3 mb-4">
+    {% for tier_id, tier in budget_tiers.items() %}
+    <div class="col-md-4">
+      <div class="budget-tier-card {% if tier_id == 'mid_range' %}budget-tier-featured{% endif %}"
+           onclick="selectTier('{{ tier_id }}', this)">
+        <div class="tier-header">
+          <h6 class="mb-0">{{ tier.label }}</h6>
+          <span class="tier-price">{{ tier.daily_range }}</span>
+        </div>
+        <ul class="tier-features">
+          <li><i class="bi bi-house me-2"></i>{{ tier.accommodation }}</li>
+          <li><i class="bi bi-bus-front me-2"></i>{{ tier.transport }}</li>
+          <li><i class="bi bi-egg-fried me-2"></i>{{ tier.food }}</li>
+        </ul>
+        <p class="tier-tips text-muted small">💡 {{ tier.tips }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Budget Calculator Form -->
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-calculator me-2 text-success"></i>Budget Calculator</h5>
+        </div>
+        <form id="budgetForm">
+          <div class="mb-3">
+            <label class="form-label fw-medium">Destination *</label>
+            <input type="text" class="form-control" id="budgDestination"
+              placeholder="e.g. Bali, Indonesia"
+              value="{{ trip_context.get('destination', '') }}" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-medium">Duration (days) *</label>
+              <input type="number" class="form-control" id="budgDuration"
+                min="1" placeholder="7"
+                value="{{ trip_context.get('duration', '') }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-medium">Travelers</label>
+              <input type="number" class="form-control" id="budgTravelers"
+                min="1" placeholder="1">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Budget Tier</label>
+            <select class="form-select" id="budgTier">
+              <option value="budget">Budget / Backpacker ($20–$60/day)</option>
+              <option value="mid_range" selected>Mid-Range ($60–$200/day)</option>
+              <option value="luxury">Luxury ($200+/day)</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Currency</label>
+            <select class="form-select" id="budgCurrency">
+              <option value="USD">USD — US Dollar</option>
+              <option value="EUR">EUR — Euro</option>
+              <option value="GBP">GBP — British Pound</option>
+              <option value="CAD">CAD — Canadian Dollar</option>
+              <option value="AUD">AUD — Australian Dollar</option>
+              <option value="JPY">JPY — Japanese Yen</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-success w-100" id="estimateBudgetBtn">
+            <i class="bi bi-stars me-2"></i>Estimate with AI
+          </button>
+        </form>
+      </div>
+
+      <!-- Quick Budget Tips -->
+      <div class="dashboard-card mt-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-piggy-bank me-2 text-warning"></i>Money-Saving Tips</h6>
+        </div>
+        <ul class="saving-tips-list">
+          <li>📅 Travel in shoulder season (save 20–40%)</li>
+          <li>✈️ Book flights 6–8 weeks in advance</li>
+          <li>🏨 Apartments over hotels for 5+ nights</li>
+          <li>🍜 Eat at local markets & street food</li>
+          <li>🚇 Use public transport over taxis</li>
+          <li>🎟️ Get city passes for multiple attractions</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Budget Display -->
+    <div class="col-lg-8">
+
+      <!-- AI Generated Budget -->
+      <div class="dashboard-card" id="aiBudgetCard" style="display:none">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-robot me-2 text-success"></i>AI Budget Estimate</h5>
+          <button class="btn btn-sm btn-outline-secondary" onclick="copyBudget()">
+            <i class="bi bi-copy me-1"></i>Copy
+          </button>
+        </div>
+        <div class="ai-response-content" id="aiBudgetContent"></div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="dashboard-card text-center py-5" id="budgetGeneratingState" style="display:none">
+        <div class="ai-thinking-animation mb-3"><div class="dot-pulse"></div></div>
+        <h5>Calculating your budget...</h5>
+        <p class="text-muted">IBM Granite is researching costs for your destination.</p>
+      </div>
+
+      <!-- Sample Budget Breakdown -->
+      <div id="sampleBudgetSection">
+        <div class="dashboard-card">
+          <div class="card-header-custom">
+            <h5><i class="bi bi-pie-chart-fill me-2 text-primary"></i>Sample: {{ sample_budget.trip }}</h5>
+            <span class="badge bg-primary-subtle text-primary">{{ sample_budget.currency }} {{ sample_budget.total }}</span>
+          </div>
+          <div class="budget-chart-container">
+            <!-- Donut Chart SVG -->
+            <svg viewBox="0 0 200 200" class="budget-donut">
+              {% set colors = ['#ff6b6b','#4ecdc4','#ffd93d','#6c5ce7','#a8e6cf','#fd79a8','#fdcb6e'] %}
+              {% set offset = [0] %}
+              {% for cat in sample_budget.categories %}
+              {% set arc_len = (cat.percentage / 100) * 502.65 %}
+              <circle cx="100" cy="100" r="80" fill="none"
+                stroke="{{ colors[loop.index0] }}"
+                stroke-width="30"
+                stroke-dasharray="{{ arc_len }} {{ 502.65 - arc_len }}"
+                stroke-dashoffset="{{ -offset[0] }}"
+                transform="rotate(-90 100 100)" />
+              {% if offset.append(offset.pop() + arc_len) %}{% endif %}
+              {% endfor %}
+              <text x="100" y="95" text-anchor="middle" class="donut-center-label">${{ sample_budget.total }}</text>
+              <text x="100" y="115" text-anchor="middle" class="donut-center-sub">Total</text>
+            </svg>
+          </div>
+          <div class="budget-categories">
+            {% for cat in sample_budget.categories %}
+            {% set colors = ['#ff6b6b','#4ecdc4','#ffd93d','#6c5ce7','#a8e6cf','#fd79a8','#fdcb6e'] %}
+            <div class="budget-category-row">
+              <div class="d-flex align-items-center gap-2">
+                <div class="cat-color-dot" style="background: {{ colors[loop.index0] }}"></div>
+                <span class="small">{{ cat.icon }} {{ cat.name }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-3">
+                <div class="budget-progress-wrap">
+                  <div class="budget-progress-bar" style="width:{{ cat.percentage }}%; background: {{ colors[loop.index0] }}"></div>
+                </div>
+                <span class="small fw-semibold">${{ cat.amount }}</span>
+                <span class="small text-muted">{{ cat.percentage }}%</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/budget.js') }}"></script>
+{% endblock %}

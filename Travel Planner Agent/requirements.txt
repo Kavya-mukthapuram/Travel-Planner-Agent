@@ -1,0 +1,21 @@
+# IBM Travel Planner Agent — Python Dependencies
+# Tested on Python 3.9 – 3.14
+
+# Core Framework
+flask==3.0.3
+flask-session==0.8.0
+python-dotenv==1.0.1
+
+# IBM Watsonx.ai SDK (1.5.x ships cp314 wheels for pandas + numpy)
+ibm-watsonx-ai==1.5.14
+
+# Production WSGI Server
+gunicorn==23.0.0
+
+# Security
+itsdangerous==2.2.0
+
+# Utilities
+Werkzeug==3.0.4
+Jinja2==3.1.4
+click==8.1.7

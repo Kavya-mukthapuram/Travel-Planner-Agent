@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Itinerary Planner — Voyager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container-xxl">
+    <h1 class="page-title"><i class="bi bi-calendar3 me-3"></i>Itinerary Planner</h1>
+    <p class="page-subtitle">Generate AI-powered day-by-day travel plans with IBM Granite</p>
+  </div>
+</div>
+
+<div class="container-xxl py-4">
+  <div class="row g-4">
+
+    <!-- Itinerary Generator Form -->
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-stars me-2 text-primary"></i>Generate Itinerary</h5>
+        </div>
+        <form id="itineraryForm">
+          <div class="mb-3">
+            <label class="form-label fw-medium">Destination *</label>
+            <input type="text" class="form-control" id="itnDestination"
+              placeholder="e.g. Tokyo, Japan"
+              value="{{ trip_context.get('destination', '') }}" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label fw-medium">Duration (days) *</label>
+              <input type="number" class="form-control" id="itnDuration"
+                min="1" max="90" placeholder="7"
+                value="{{ trip_context.get('duration', '') }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-medium">Travelers</label>
+              <input type="number" class="form-control" id="itnTravelers"
+                min="1" placeholder="1"
+                value="{{ trip_context.get('travelers', '') }}">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Budget</label>
+            <input type="text" class="form-control" id="itnBudget"
+              placeholder="e.g. $2000 total or $200/day"
+              value="{{ trip_context.get('budget', '') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Travel Type</label>
+            <select class="form-select" id="itnTravelType">
+              <option value="Solo Adventure">Solo Adventure</option>
+              {% for t in travel_types %}
+              <option value="{{ t }}" {% if trip_context.get('travel_type') == t %}selected{% endif %}>{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Interests</label>
+            <input type="text" class="form-control" id="itnInterests"
+              placeholder="culture, food, adventure, beaches..."
+              value="{{ trip_context.get('interests', '') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Start Date</label>
+            <input type="date" class="form-control" id="itnStartDate"
+              value="{{ trip_context.get('start_date', '') }}">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-medium">Special Requirements</label>
+            <textarea class="form-control" id="itnSpecialReq" rows="2"
+              placeholder="Wheelchair accessible, vegetarian, kids-friendly...">{{ trip_context.get('special_requirements', '') }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" id="generateItineraryBtn">
+            <i class="bi bi-stars me-2"></i>Generate with AI
+          </button>
+          <button type="button" class="btn btn-outline-success w-100 mt-2" id="saveItineraryBtn" style="display:none">
+            <i class="bi bi-bookmark-plus me-2"></i>Save Trip
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Itinerary Display -->
+    <div class="col-lg-8">
+
+      <!-- AI Generated Result -->
+      <div class="dashboard-card" id="aiItineraryCard" style="display:none">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-robot me-2 text-primary"></i>AI Generated Itinerary</h5>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="copyItinerary()">
+              <i class="bi bi-copy me-1"></i>Copy
+            </button>
+            <button class="btn btn-sm btn-outline-primary" onclick="printItinerary()">
+              <i class="bi bi-printer me-1"></i>Print
+            </button>
+          </div>
+        </div>
+        <div class="ai-response-content" id="aiItineraryContent"></div>
+      </div>
+
+      <!-- Loading State -->
+      <div class="dashboard-card text-center py-5" id="generatingState" style="display:none">
+        <div class="ai-thinking-animation mb-3">
+          <div class="dot-pulse"></div>
+        </div>
+        <h5>Crafting your perfect itinerary...</h5>
+        <p class="text-muted">IBM Granite is analyzing your preferences and building a personalized plan.</p>
+        <div class="progress mt-3" style="max-width: 300px; margin: auto">
+          <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Sample Itinerary Preview -->
+      <div id="sampleItinerarySection">
+        <div class="dashboard-card mb-3">
+          <div class="card-header-custom">
+            <h5><i class="bi bi-map me-2 text-warning"></i>Sample — {{ sample_itinerary.title }}</h5>
+            <span class="badge bg-warning-subtle text-warning">Sample Preview</span>
+          </div>
+          <div class="itinerary-meta mb-3">
+            <span class="meta-badge"><i class="bi bi-geo-alt me-1"></i>{{ sample_itinerary.destination }}</span>
+            <span class="meta-badge"><i class="bi bi-calendar3 me-1"></i>{{ sample_itinerary.duration }} days</span>
+            <span class="meta-badge"><i class="bi bi-wallet2 me-1"></i>${{ sample_itinerary.budget_total }}</span>
+            <span class="meta-badge"><i class="bi bi-person me-1"></i>{{ sample_itinerary.travel_type }}</span>
+          </div>
+        </div>
+
+        {% for day in sample_itinerary.days %}
+        <div class="day-card animate-on-scroll">
+          <div class="day-number">Day {{ day.day }}</div>
+          <div class="day-content">
+            <h6 class="day-title">{{ day.title }}</h6>
+            <div class="day-schedule">
+              <div class="schedule-item">
+                <span class="schedule-time morning">🌅 Morning</span>
+                <span class="schedule-activity">{{ day.morning }}</span>
+              </div>
+              <div class="schedule-item">
+                <span class="schedule-time afternoon">☀️ Afternoon</span>
+                <span class="schedule-activity">{{ day.afternoon }}</span>
+              </div>
+              <div class="schedule-item">
+                <span class="schedule-time evening">🌙 Evening</span>
+                <span class="schedule-activity">{{ day.evening }}</span>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+              <span class="tip-bubble">💡 {{ day.tips }}</span>
+              <span class="day-cost">${{ day.cost }}/day</span>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/itinerary.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}{{ destination.name }} — Voyager{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="destination-hero" style="background: linear-gradient(135deg, {{ destination.hero_color }}44 0%, {{ destination.hero_color }}22 100%)">
+  <div class="container-xxl">
+    <div class="row align-items-center py-5">
+      <div class="col-lg-7">
+        <div class="dest-hero-badge">{{ destination.region }}</div>
+        <h1 class="dest-hero-title">{{ destination.name }}</h1>
+        <p class="dest-hero-desc">{{ destination.description }}</p>
+        <div class="dest-hero-meta">
+          <span class="hero-meta-item"><i class="bi bi-star-fill text-warning me-1"></i>{{ destination.rating }} Rating</span>
+          <span class="hero-meta-item"><i class="bi bi-currency-dollar me-1"></i>${{ destination.avg_cost_per_day }}/day</span>
+          <span class="hero-meta-item"><i class="bi bi-translate me-1"></i>{{ destination.language }}</span>
+          <span class="hero-meta-item"><i class="bi bi-coin me-1"></i>{{ destination.currency }}</span>
+        </div>
+        <div class="mt-3 d-flex gap-3 flex-wrap">
+          <a href="/?dest={{ destination.name }}" class="btn btn-primary">
+            <i class="bi bi-stars me-2"></i>Plan This Trip
+          </a>
+          <a href="/itinerary?dest={{ destination.name }}" class="btn btn-outline-primary">
+            <i class="bi bi-calendar3 me-2"></i>Create Itinerary
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-5 text-center d-none d-lg-block">
+        <div class="dest-hero-emoji">
+          {% if destination.id == 'tokyo' %}🇯🇵
+          {% elif destination.id == 'bali' %}🇮🇩
+          {% elif destination.id == 'paris' %}🇫🇷
+          {% elif destination.id == 'newyork' %}🇺🇸
+          {% elif destination.id == 'morocco' %}🇲🇦
+          {% elif destination.id == 'newzealand' %}🇳🇿
+          {% else %}🌍{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container-xxl py-4">
+  <div class="row g-4">
+
+    <!-- Main Info -->
+    <div class="col-lg-8">
+
+      <!-- Highlights -->
+      <div class="dashboard-card mb-4">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-trophy-fill me-2 text-warning"></i>Top Highlights</h5>
+        </div>
+        <div class="highlights-grid">
+          {% for highlight in destination.highlights %}
+          <div class="highlight-item">
+            <i class="bi bi-check-circle-fill text-success me-2"></i>
+            {{ highlight }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Travel Tips -->
+      <div class="dashboard-card mb-4">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-lightbulb-fill me-2 text-primary"></i>Expert Travel Tips</h5>
+        </div>
+        <div class="tips-grid">
+          {% for tip in destination.travel_tips %}
+          <div class="tip-card">
+            <span class="tip-number">{{ loop.index }}</span>
+            <p class="mb-0 small">{{ tip }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Weather by Season -->
+      <div class="dashboard-card mb-4">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-cloud-sun-fill me-2 text-info"></i>Weather by Season</h5>
+        </div>
+        <div class="row g-3">
+          {% for season, temp in destination.weather.items() %}
+          <div class="col-6 col-md-3">
+            <div class="season-card">
+              <div class="season-icon">
+                {% if season == 'spring' %}🌸
+                {% elif season == 'summer' %}☀️
+                {% elif season == 'autumn' %}🍂
+                {% else %}❄️{% endif %}
+              </div>
+              <div class="season-name">{{ season.title() }}</div>
+              <div class="season-temp fw-semibold">{{ temp }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- AI Guide Section -->
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-stars me-2 text-primary"></i>AI-Generated Guide</h5>
+          <button class="btn btn-sm btn-primary" id="loadGuideBtn" onclick="loadAIGuide('{{ destination.name }}')">
+            <i class="bi bi-robot me-1"></i>Generate Guide
+          </button>
+        </div>
+        <div id="aiGuideContent" class="text-muted small text-center py-3">
+          Click "Generate Guide" to get an AI-powered comprehensive guide for {{ destination.name }}.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+
+      <!-- Current Weather -->
+      {% if weather %}
+      <div class="dashboard-card mb-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-cloud-sun me-2"></i>Current Weather</h6>
+        </div>
+        <div class="weather-widget">
+          <div class="weather-icon">{{ weather.icon }}</div>
+          <div class="weather-info">
+            <div class="weather-temp">{{ weather.temp }}°C</div>
+            <div class="weather-condition">{{ weather.condition }}</div>
+            <div class="weather-details">
+              <span>💧 {{ weather.humidity }}%</span>
+              <span>💨 {{ weather.wind }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Quick Facts -->
+      <div class="dashboard-card mb-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-info-circle me-2"></i>Quick Facts</h6>
+        </div>
+        <ul class="quick-facts-list">
+          <li><span class="fact-label">Country</span><span>{{ destination.country }}</span></li>
+          <li><span class="fact-label">Currency</span><span>{{ destination.currency }}</span></li>
+          <li><span class="fact-label">Language</span><span>{{ destination.language }}</span></li>
+          <li><span class="fact-label">Avg Daily Cost</span><span>${{ destination.avg_cost_per_day }}</span></li>
+          <li>
+            <span class="fact-label">Visa Required</span>
+            <span>
+              {% if destination.visa_required %}
+              <span class="badge bg-warning-subtle text-warning">Yes</span>
+              {% else %}
+              <span class="badge bg-success-subtle text-success">No</span>
+              {% endif %}
+            </span>
+          </li>
+          <li><span class="fact-label">Best Time</span><span class="small">{{ destination.best_time }}</span></li>
+        </ul>
+        {% if destination.visa_note %}
+        <p class="text-muted x-small mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>{{ destination.visa_note }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Tags -->
+      <div class="dashboard-card mb-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-tags me-2"></i>Travel Categories</h6>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for tag in destination.tags %}
+          <span class="tag-pill tag-pill-lg">{{ tag }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Plan Trip CTA -->
+      <div class="dashboard-card cta-card" style="border-left: 3px solid {{ destination.hero_color }}">
+        <h6>Ready to visit {{ destination.name.split(',')[0] }}?</h6>
+        <p class="small text-muted">Let AI plan your perfect itinerary in seconds.</p>
+        <a href="/itinerary" class="btn btn-primary w-100">
+          <i class="bi bi-stars me-2"></i>Plan My Trip
+        </a>
+        <a href="/budget" class="btn btn-outline-success w-100 mt-2">
+          <i class="bi bi-wallet2 me-2"></i>Estimate Budget
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function loadAIGuide(destination) {
+  const btn = document.getElementById('loadGuideBtn');
+  const content = document.getElementById('aiGuideContent');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Generating...';
+  content.innerHTML = '<div class="text-center py-3"><div class="dot-pulse"></div><p class="mt-2 text-muted small">IBM Granite is crafting your guide...</p></div>';
+  fetch(`/api/destination-guide/${encodeURIComponent(destination)}`)
+    .then(r => r.json())
+    .then(data => {
+      content.innerHTML = `<div class="ai-response-content">${marked.parse(data.guide || 'Guide generated!')}</div>`;
+      btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Regenerate';
+      btn.disabled = false;
+    })
+    .catch(() => {
+      content.innerHTML = '<p class="text-danger small">Failed to generate guide. Please try again.</p>';
+      btn.innerHTML = '<i class="bi bi-robot me-1"></i>Generate Guide';
+      btn.disabled = false;
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Voyager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container-xxl">
+    <div class="d-flex justify-content-between align-items-center">
+      <div>
+        <h1 class="page-title"><i class="bi bi-grid me-3"></i>Travel Dashboard</h1>
+        <p class="page-subtitle">Your trips, stats, and travel insights at a glance</p>
+      </div>
+      <a href="/" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Plan New Trip</a>
+    </div>
+  </div>
+</div>
+
+<div class="container-xxl py-4">
+
+  <!-- Stats Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: #ff6b6b20; color: #ff6b6b">
+          <i class="bi bi-airplane-fill"></i>
+        </div>
+        <div class="stat-value" id="tripsCount">{{ saved_trips|length }}</div>
+        <div class="stat-label">Saved Trips</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: #4ecdc420; color: #4ecdc4">
+          <i class="bi bi-globe-americas"></i>
+        </div>
+        <div class="stat-value">6</div>
+        <div class="stat-label">Destinations</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: #ffd93d20; color: #ffd93d">
+          <i class="bi bi-calendar3"></i>
+        </div>
+        <div class="stat-value">35</div>
+        <div class="stat-label">Days Planned</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card">
+        <div class="stat-icon" style="background: #a8e6cf20; color: #27ae60">
+          <i class="bi bi-piggy-bank"></i>
+        </div>
+        <div class="stat-value">$8.4K</div>
+        <div class="stat-label">Budget Tracked</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Saved Trips -->
+    <div class="col-lg-8">
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-bookmark-fill me-2 text-primary"></i>Saved Trips</h5>
+          <a href="/" class="btn btn-sm btn-primary">+ New Trip</a>
+        </div>
+        <div id="savedTripsContainer">
+          {% if saved_trips %}
+            {% for trip in saved_trips %}
+            <div class="trip-item" data-trip-id="{{ trip.id }}">
+              <div class="trip-icon">
+                <i class="bi bi-geo-alt-fill"></i>
+              </div>
+              <div class="trip-info">
+                <div class="fw-semibold">{{ trip.get('destination', 'Unknown') }}</div>
+                <div class="text-muted small">
+                  {{ trip.get('duration', '?') }} days · {{ trip.get('travel_type', 'Trip') }}
+                  {% if trip.get('budget') %} · {{ trip.get('budget') }}{% endif %}
+                </div>
+              </div>
+              <div class="trip-date text-muted small">{{ trip.get('created_at', '')[:10] }}</div>
+              <button class="btn btn-sm btn-outline-danger ms-2" onclick="deleteTrip('{{ trip.id }}', this)">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <i class="bi bi-compass" style="font-size:3rem; color: var(--text-muted)"></i>
+              <h6 class="mt-3">No trips saved yet</h6>
+              <p class="text-muted small">Start planning your first trip with our AI assistant!</p>
+              <a href="/" class="btn btn-primary btn-sm">Plan a Trip</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Budget Snapshot -->
+    <div class="col-lg-4">
+      <div class="dashboard-card h-100">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-pie-chart-fill me-2 text-success"></i>Sample Budget</h5>
+          <span class="badge bg-success-subtle text-success">7-Day Tokyo</span>
+        </div>
+        <div class="budget-breakdown">
+          {% for cat in budget_breakdown.categories %}
+          <div class="budget-item">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="small">{{ cat.icon }} {{ cat.name }}</span>
+              <span class="small fw-semibold">${{ cat.amount }}</span>
+            </div>
+            <div class="progress progress-sm">
+              <div class="progress-bar" style="width: {{ cat.percentage }}%; background: var(--accent-primary)"></div>
+            </div>
+          </div>
+          {% endfor %}
+          <div class="budget-total">
+            <span class="fw-semibold">Total</span>
+            <span class="fw-bold text-accent">${{ budget_breakdown.total }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Featured Destinations -->
+    <div class="col-lg-8">
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-fire me-2 text-warning"></i>Featured Destinations</h5>
+          <a href="/explore" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="row g-3">
+          {% for dest in featured_destinations %}
+          <div class="col-sm-6">
+            <a href="/destination/{{ dest.id }}" class="dest-mini-card">
+              <div class="dest-mini-header" style="background: {{ dest.hero_color }}20; border-left: 3px solid {{ dest.hero_color }}">
+                <div>
+                  <div class="fw-semibold">{{ dest.name }}</div>
+                  <div class="text-muted small">{{ dest.region }}</div>
+                </div>
+                <div class="text-end">
+                  <div class="small fw-semibold">${{ dest.avg_cost_per_day }}/day</div>
+                  <div class="text-muted small">⭐ {{ dest.rating }}</div>
+                </div>
+              </div>
+              <div class="dest-mini-tags">
+                {% for tag in dest.tags[:3] %}
+                <span class="tag-pill">{{ tag }}</span>
+                {% endfor %}
+              </div>
+            </a>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Travel Tips -->
+    <div class="col-lg-4">
+      <div class="dashboard-card">
+        <div class="card-header-custom">
+          <h5><i class="bi bi-lightbulb-fill me-2 text-warning"></i>Travel Tips</h5>
+        </div>
+        <div class="tips-list">
+          {% for tip in travel_tips %}
+          <div class="tip-item">
+            <span class="tip-category">{{ tip.category }}</span>
+            <p class="small mb-0">{{ tip.tip }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function deleteTrip(tripId, btn) {
+  fetch(`/api/trips/${tripId}`, {method: 'DELETE'})
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        btn.closest('.trip-item').remove();
+        const count = document.querySelectorAll('.trip-item').length;
+        document.getElementById('tripsCount').textContent = count;
+        showToast('Trip deleted', 'success');
+      }
+    });
+}
+</script>
+{% endblock %}
